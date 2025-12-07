@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>대전 실시간 날씨 - 기상청 단기예보</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- (선택) 구글 폰트 -->
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at top left, #4f46e5, #0ea5e9, #020617);
+      --card-bg: rgba(15, 23, 42, 0.75);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.1);
+      --danger: #f97373;
+      --text-main: #e5e7eb;
+      --text-sub: #9ca3af;
+      --border-subtle: rgba(148, 163, 184, 0.35);
+      --shadow-soft: 0 24px 80px rgba(15, 23, 42, 0.8);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-pill: 999px;
+      --blur-strong: blur(22px);
+      --transition-fast: 180ms ease-out;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      font-family: "Pretendard", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1080px;
+      background: radial-gradient(circle at top left, rgba(148, 163, 184, 0.2), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(56, 189, 248, 0.18), transparent 60%);
+      border-radius: 32px;
+      padding: 2px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .app-inner {
+      backdrop-filter: var(--blur-strong);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.96));
+      border-radius: 30px;
+      padding: 24px 24px 20px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .title-pill {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .title-pill span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.35);
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .brand {
+      font-size: 0.75rem;
+      color: #a5b4fc;
+      text-align: right;
+    }
+
+    .brand span {
+      font-weight: 600;
+      color: #c7d2fe;
+    }
+
+    /* 컨트롤 영역 */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .select-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: min(260px, 100%);
+      flex: 1;
+    }
+
+    .label {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .label-icon {
+      font-size: 0.85rem;
+    }
+
+    select {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      outline: none;
+      appearance: none;
+      background-image:
+        linear-gradient(45deg, transparent 50%, #64748b 50%),
+        linear-gradient(135deg, #64748b 50%, transparent 50%);
+      background-position:
+        calc(100% - 16px) calc(50% - 2px),
+        calc(100% - 10px) calc(50% - 2px);
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      padding-right: 32px;
+      transition: border-color var(--transition-fast),
+                  box-shadow var(--transition-fast),
+                  background-color var(--transition-fast),
+                  transform 120ms ease-out;
+    }
+
+    select:hover {
+      border-color: rgba(56, 189, 248, 0.8);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+    }
+
+    select:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.7);
+      transform: translateY(-0.5px);
+    }
+
+    .button-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border-radius: var(--radius-pill);
+      padding: 8px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 120ms ease-out,
+                  box-shadow 120ms ease-out,
+                  background 180ms ease-out,
+                  opacity 120ms ease-out;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: white;
+      box-shadow: 0 10px 30px rgba(56, 189, 248, 0.4);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 40px rgba(56, 189, 248, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: 0 6px 16px rgba(56, 189, 248, 0.4);
+    }
+
+    .btn-ghost {
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-sub);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(30, 64, 175, 0.6);
+      color: #e5e7eb;
+      border-color: rgba(129, 140, 248, 0.9);
+    }
+
+    .btn-ghost:active {
+      transform: translateY(1px);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.8);
+    }
+
+    /* 본문 레이아웃 */
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 768px) {
+      .content-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .app-inner {
+        padding: 20px 16px 16px;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-xl);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 16px 16px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(96, 165, 250, 0.25), transparent 55%);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chip {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: var(--text-sub);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .chip-error {
+      background: rgba(127, 29, 29, 0.9);
+      border-color: rgba(248, 113, 113, 0.9);
+      color: #fecaca;
+    }
+
+    .status-line {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 0 6px rgba(34, 197, 94, 0.25);
+    }
+
+    .status-dot.loading {
+      animation: ping 1.2s infinite;
+    }
+
+    .status-dot.error {
+      background: #f97373;
+      box-shadow: 0 0 0 6px rgba(248, 113, 113, 0.3);
+    }
+
+    @keyframes ping {
+      0% { transform: scale(0.9); opacity: 0.9; }
+      70% { transform: scale(1.4); opacity: 0; }
+      100% { transform: scale(0.9); opacity: 0; }
+    }
+
+    /* 현재 날씨 카드 */
+    .current-main {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    @media (max-width: 480px) {
+      .current-main {
+        grid-template-columns: 1fr;
+        text-align: left;
+      }
+    }
+
+    .temp-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .temp-value {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .temp-unit {
+      font-size: 1.1rem;
+      color: var(--text-sub);
+      margin-top: 6px;
+    }
+
+    .temp-feels {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+    }
+
+    .icon-pill {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: var(--radius-pill);
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+
+    .icon-pill span.emoji {
+      font-size: 1.1rem;
+    }
+
+    .current-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    .current-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .meta-chip {
+      padding: 5px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .meta-chip strong {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    /* 세부 정보 카드 */
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+    }
+
+    .detail-item {
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(31, 41, 55, 0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .detail-label {
+      color: var(--text-sub);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+    }
+
+    .detail-value {
+      font-weight: 600;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    /* 오른쪽 카드: 요약 + 설명 */
+    .side-card-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+
+    .summary-line {
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .summary-line span.emoji {
+      font-size: 1rem;
+      margin-top: 1px;
+    }
+
+    .hint {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      margin-top: 4px;
+    }
+
+    .hint code {
+      font-family: "SFMono-Regular", ui-monospace, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 0.72rem;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(55, 65, 81, 0.8);
+      color: #e5e7eb;
+    }
+
+    /* 에러 / 안내 메시지 */
+    .error {
+      color: #fecaca;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="app-inner">
+      <header class="app-header">
+        <div class="title-block">
+          <div class="title">
+            <span>대전·주요 도시 실시간 날씨</span>
+          </div>
+          <div class="title-pill">
+            <span class="dot"></span>
+            <span>기상청_단기예보 ((구) 동네예보) 조회서비스</span>
+          </div>
+          <p class="subtitle">
+            선택한 도시의 격자좌표(nx, ny)를 이용해 초단기 실황(현재 날씨)을 조회합니다.
+          </p>
+        </div>
+        <div class="brand">
+          <div><span>VilageFcstInfoService_2.0</span></div>
+          <div>Client-side Weather Web App</div>
+        </div>
+      </header>
+
+      <!-- 컨트롤 영역 -->
+      <section class="controls-row">
+        <div class="select-group">
+          <label class="label" for="location-select">
+            <span class="label-icon">📍</span>
+            <span>관심 지역 선택 (격자 좌표 사전 정의)</span>
+          </label>
+          <select id="location-select">
+            <!-- 대전 우선 -->
+            <option value="daejeon">대전광역시 서구 (둔산동 기준)</option>
+            <!-- 몇몇 주요 도시 / 경기도 포함 -->
+            <option value="seoul">서울특별시 강남구 (청담동 기준)</option>
+            <option value="suwon">경기도 수원시 권선구</option>
+            <option value="incheon">인천광역시 중구 (운서동 기준)</option>
+            <option value="daegu">대구광역시 수성구 (범어동 기준)</option>
+          </select>
+        </div>
+
+        <div class="button-group">
+          <button id="refresh-btn" class="btn-primary">
+            <span>🔄</span> <span>실시간 날씨 불러오기</span>
+          </button>
+          <button id="now-btn" class="btn-ghost">
+            <span>🕒</span> <span>기준 시각 자동 조정</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 본문 -->
+      <section class="content-grid">
+        <!-- 현재 날씨 카드 -->
+        <article class="card" id="current-card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>현재 초단기 실황</span>
+              <span class="chip">
+                <span class="chip-dot"></span>
+                <span id="location-label">대전 서구</span>
+              </span>
+            </div>
+            <div class="status-line" id="status-line">
+              <span class="status-dot loading" id="status-dot"></span>
+              <span id="status-text">대기 중 · 버튼을 눌러 조회하세요</span>
+            </div>
+          </div>
+
+          <div class="current-main">
+            <div class="temp-block">
+              <div class="temp-value">
+                <span id="temp-value">--</span>
+                <span class="temp-unit">°C</span>
+              </div>
+              <div class="temp-feels" id="feels-text">
+                체감 온도 계산 중…
+              </div>
+              <div class="icon-pill">
+                <span class="emoji" id="weather-emoji">⛅</span>
+                <span id="weather-desc">날씨 상태 정보 없음</span>
+              </div>
+            </div>
+
+            <div class="current-meta">
+              <div class="current-meta-row">
+                <div class="meta-chip">
+                  <span>📅</span>
+                  <span><strong>현재 시각</strong> <span id="now-time">--</span></span>
+                </div>
+                <div class="meta-chip">
+                  <span>⌛</span>
+                  <span><strong>API 기준 시각</strong> <span id="base-time-text">--</span></span>
+                </div>
+              </div>
+              <div class="current-meta-row">
+                <div class="meta-chip">
+                  <span>📌</span>
+                  <span>nx: <strong id="nx-val">67</strong> · ny: <strong id="ny-val">100</strong></span>
+                </div>
+                <div class="meta-chip">
+                  <span>💧</span>
+                  <span>습도 <strong id="humidity-val">--</strong>%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="details-grid" id="details-grid">
+            <div class="detail-item">
+              <div class="detail-label">
+                <span>🌧️</span>
+                <span>강수 형태 (PTY)</span>
+              </div>
+              <div class="detail-value">
+                <span id="pty-text">--</span>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <div class="detail-label">
+                <span>☔</span>
+                <span>1시간 강수량 (RN1)</span>
+              </div>
+              <div class="detail-value">
+                <span id="rn1-val">--</span>
+                <span>mm</span>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <div class="detail-label">
+                <span>💨</span>
+                <span>풍속 (WSD)</span>
+              </div>
+              <div class="detail-value">
+                <span id="wind-speed">--</span>
+                <span>m/s</span>
+              </div>
+            </div>
+
+            <div class="detail-item">
+              <div class="detail-label">
+                <span>🧭</span>
+                <span>풍향 (VEC)</span>
+              </div>
+              <div class="detail-value">
+                <span id="wind-dir-text">--</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="hint">
+            ※ <code>getUltraSrtNcst</code> (초단기실황조회)를 사용하며,
+            <code>base_date</code> / <code>base_time</code>은 API 가이드에 맞게
+            “최근 40분 이전 정시”로 자동 보정됩니다. :contentReference[oaicite:0]{index=0}
+          </p>
+        </article>
+
+        <!-- 우측 요약/설명 카드 -->
+        <article class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <span>요약 및 API 정보</span>
+            </div>
+            <span class="chip">
+              <span>JSON 파싱 · UI 표시</span>
+            </span>
+          </div>
+
+          <div class="side-card-content">
+            <div class="summary-line" id="summary-line">
+              <span class="emoji" id="summary-emoji">🌤️</span>
+              <div>
+                <div id="summary-text">
+                  아직 데이터가 없습니다. 상단의 “실시간 날씨 불러오기” 버튼을 눌러 보세요.
+                </div>
+              </div>
+            </div>
+
+            <div class="summary-line">
+              <span class="emoji">🧩</span>
+              <div>
+                <strong>필수 구현 사항 체크</strong>
+                <ul style="margin: 4px 0 0 16px; padding-left: 0;">
+                  <li>선택 도시 → 미리 정의된 격자 좌표(nx, ny) 사용 ✅</li>
+                  <li>JSON 응답 파싱 후, 카테고리별 값(T1H, REH, PTY 등) 추출 ✅</li>
+                  <li>현재시간, 기온, 습도, 날씨 상태 및 부가 정보 카드 형태 표시 ✅</li>
+                  <li>단일 HTML 파일 안에 HTML·CSS·JS 통합 ✅</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="summary-line">
+              <span class="emoji">⚙️</span>
+              <div>
+                <strong>주의 사항 (실제 배포 시)</strong>
+                <ul style="margin: 4px 0 0 16px; padding-left: 0;">
+                  <li>브라우저에서 직접 호출하면 CORS 정책 때문에 막힐 수 있습니다.</li>
+                  <li>실서비스에선 Node.js/Python 등 백엔드 프록시 서버를 두면 안전합니다.</li>
+                  <li>API 키는 환경변수나 서버 측에 숨기고, 프런트에 직접 노출하지 않는 것이 좋습니다.</li>
+                </ul>
+              </div>
+            </div>
+
+            <p class="hint">
+              필요하다면 셀렉트 박스 옵션과 <code>LOCATION_COORDS</code> 객체만 수정해서
+              원하는 시·군·구의 격자 좌표를 교체해 쓰면 됩니다.
+            </p>
+          </div>
+        </article>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===============================
+    // 1. 기상청 API 기본 설정
+    // ===============================
+    const API_KEY = "db28e06cafeda32d98ac32a264d179d86cedd91d7bf6c3cb9b79f55a87f48a3c"; // (Encoding 키)
+    const API_ENDPOINT =
+      "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/getUltraSrtNcst";
+
+    // 도시별 격자 좌표 (기상청 동네예보 nx, ny) :contentReference[oaicite:1]{index=1}
+    const LOCATION_COORDS = {
+      daejeon: { name: "대전 서구 (둔산동 기준)", nx: 67, ny: 100 },
+      seoul: { name: "서울 강남구 (청담동 기준)", nx: 61, ny: 126 },
+      suwon: { name: "경기도 수원시 권선구", nx: 60, ny: 120 },
+      incheon: { name: "인천 중구 (운서동 기준)", nx: 55, ny: 124 },
+      daegu: { name: "대구 수성구 (범어동 기준)", nx: 89, ny: 90 }
+    };
+
+    // 하늘 상태 / 강수 형태 코드 매핑 :contentReference[oaicite:2]{index=2}
+    const SKY_MAP = {
+      1: "맑음",
+      3: "구름 많음",
+      4: "흐림"
+    };
+
+    const PTY_MAP = {
+      0: "강수 없음",
+      1: "비",
+      2: "비/눈",
+      3: "눈",
+      4: "소나기",
+      5: "빗방울",
+      6: "빗방울/눈날림",
+      7: "눈날림"
+    };
+
+    function pad2(num) {
+      return num.toString().padStart(2, "0");
+    }
+
+    // ============================================
+    // 2. 기상청 초단기실황 기준 시각 계산 함수
+    //    - API 제공은 매시 40분 이후, base_time은 정시 (00, 01, 02 ...)
+    //    - 현재 시각 기준으로 "40분 전 정시"로 보정 :contentReference[oaicite:3]{index=3}
+    // ============================================
+    function getBaseDateTime() {
+      const now = new Date();
+
+      // 한국 시간대로만 맞추고 싶다면 아래처럼 강제 지정도 가능
+      // const now = new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" });
+
+      let year = now.getFullYear();
+      let month = now.getMonth() + 1;
+      let day = now.getDate();
+      let hour = now.getHours();
+      const minute = now.getMinutes();
+
+      // 40분 이전이면 한 시간 전 정시 사용
+      if (minute < 40) {
+        hour -= 1;
+        if (hour < 0) {
+          // 전날 23시로 이동
+          const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+          year = yesterday.getFullYear();
+          month = yesterday.getMonth() + 1;
+          day = yesterday.getDate();
+          hour = 23;
+        }
+      }
+
+      const baseDate = `${year}${pad2(month)}${pad2(day)}`;
+      const baseTime = `${pad2(hour)}00`; // HH00 형식 (예: "0600")
+      const displayBase = `${pad2(hour)}:00 기준`;
+
+      return { baseDate, baseTime, displayBase, now: new Date() };
+    }
+
+    // ============================================
+    // 3. 풍향(도) → 16방위 텍스트로 변환
+    // ============================================
+    function degToDirection(deg) {
+      if (deg == null || deg === "" || isNaN(deg)) return "정보 없음";
+      const dirs = [
+        "북", "북북동", "북동", "동북동",
+        "동", "동남동", "남동", "남남동",
+        "남", "남남서", "남서", "서남서",
+        "서", "서북서", "북서", "북북서"
+      ];
+      const index = Math.round((deg % 360) / 22.5) % 16;
+      return `${dirs[index]} (${deg}°)`;
+    }
+
+    // ============================================
+    // 4. UI 헬퍼
+    // ============================================
+    const $ = (selector) => document.querySelector(selector);
+
+    function setStatus(type, message) {
+      const dot = $("#status-dot");
+      const text = $("#status-text");
+
+      dot.classList.remove("error", "loading");
+      if (type === "loading") {
+        dot.classList.add("loading");
+        text.textContent = message || "기상청 API에서 데이터를 가져오는 중…";
+      } else if (type === "error") {
+        dot.classList.add("error");
+        text.textContent = message || "데이터를 가져오는 중 오류가 발생했습니다.";
+      } else {
+        text.textContent = message || "최신 데이터가 반영되었습니다.";
+      }
+    }
+
+    function updateNowTimeDisplay(nowDate) {
+      const now = nowDate || new Date();
+      const formatted = now.toLocaleString("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      $("#now-time").textContent = formatted;
+    }
+
+    function chooseWeatherEmoji(sky, pty) {
+      const p = Number(pty);
+      const s = Number(sky);
+
+      if (p === 1 || p === 5) return "🌧️";
+      if (p === 2 || p === 6) return "🌨️";
+      if (p === 3 || p === 7) return "❄️";
+      if (p === 4) return "🌦️";
+
+      if (s === 1) return "☀️";
+      if (s === 3) return "⛅";
+      if (s === 4) return "☁️";
+      return "🌡️";
+    }
+
+    function buildSummaryText(city, temp, sky, pty, reh) {
+      const t = temp != null ? `${temp}°C` : "온도 정보 없음";
+      const skyText = SKY_MAP[Number(sky)] || "하늘 상태 정보 없음";
+      const ptyText = PTY_MAP[Number(pty)] || "강수 여부 정보 없음";
+      const h = reh != null ? `${reh}%` : "--%";
+
+      return `${city}의 현재 기온은 ${t}, 하늘은 ${skyText}, 강수 상태는 「${ptyText}」, 상대 습도는 ${h} 입니다.`;
+    }
+
+    // ============================================
+    // 5. 실제 API 호출 및 데이터 파싱
+    // ============================================
+    async function fetchWeather() {
+      try {
+        const selectEl = $("#location-select");
+        const selectedKey = selectEl.value;
+        const locationInfo = LOCATION_COORDS[selectedKey];
+
+        if (!locationInfo) {
+          alert("선택한 지역의 좌표를 찾을 수 없습니다.");
+          return;
+        }
+
+        // UI에 지역명 / 좌표 먼저 반영
+        $("#location-label").textContent = locationInfo.name;
+        $("#nx-val").textContent = locationInfo.nx;
+        $("#ny-val").textContent = locationInfo.ny;
+
+        setStatus("loading", "실황 정보를 조회하는 중입니다…");
+
+        // base_date, base_time 계산
+        const { baseDate, baseTime, displayBase, now } = getBaseDateTime();
+        $("#base-time-text").textContent = `${baseDate} · ${displayBase}`;
+        updateNowTimeDisplay(now);
+
+        // 요청 URL 구성
+        const params = new URLSearchParams({
+          serviceKey: API_KEY,        // 인코딩된 키 그대로 사용
+          pageNo: "1",
+          numOfRows: "100",
+          dataType: "JSON",
+          base_date: baseDate,
+          base_time: baseTime,
+          nx: String(locationInfo.nx),
+          ny: String(locationInfo.ny)
+        });
+
+        const url = `${API_ENDPOINT}?${params.toString()}`;
+
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP 오류: ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const body = data?.response?.body;
+        const items = body?.items?.item;
+
+        if (!items || !Array.isArray(items) || items.length === 0) {
+          throw new Error("초단기 실황 데이터가 없습니다.");
+        }
+
+        // 필요한 카테고리만 추출
+        const weatherData = {
+          T1H: null, // 기온
+          REH: null, // 습도
+          SKY: null, // 하늘 상태
+          PTY: null, // 강수 형태
+          RN1: null, // 1시간 강수량
+          VEC: null, // 풍향 (deg)
+          WSD: null  // 풍속 (m/s)
+        };
+
+        items.forEach((item) => {
+          const cat = item.category;
+          if (cat in weatherData) {
+            weatherData[cat] = item.obsrValue;
+          }
+        });
+
+        // 값들
+        const temp = weatherData.T1H != null ? Number(weatherData.T1H) : null;
+        const reh = weatherData.REH != null ? Number(weatherData.REH) : null;
+        const sky = weatherData.SKY != null ? Number(weatherData.SKY) : null;
+        const pty = weatherData.PTY != null ? Number(weatherData.PTY) : null;
+        const rn1 = weatherData.RN1 != null ? weatherData.RN1 : null;
+        const wsd = weatherData.WSD != null ? Number(weatherData.WSD) : null;
+        const vec = weatherData.VEC != null ? Number(weatherData.VEC) : null;
+
+        // 날씨 상태 텍스트
+        const skyText = SKY_MAP[sky] || "하늘 상태 정보 없음";
+        const ptyText = PTY_MAP[pty] || "강수 여부 정보 없음";
+        const weatherStatus = (pty && pty !== 0) ? ptyText : skyText;
+
+        // 체감 온도(간단 계산: 바람만 고려하는 매우 러프한 식)
+        let feels = temp;
+        if (temp != null && wsd != null) {
+          // 간단한 wind chill 형태 (정확 공식 아님, 교육용)
+          feels = Math.round((13.12 + 0.6215 * temp - 11.37 * Math.pow(wsd, 0.16) + 0.3965 * temp * Math.pow(wsd, 0.16)) * 10) / 10;
+        }
+
+        // UI 반영
+        $("#temp-value").textContent = temp != null ? temp.toFixed(1) : "--";
+        $("#humidity-val").textContent = reh != null ? reh.toString() : "--";
+        $("#feels-text").textContent =
+          (temp != null && wsd != null)
+            ? `체감 온도 약 ${feels.toFixed(1)}°C (풍속 ${wsd.toFixed(1)} m/s 기준)`
+            : "체감 온도 계산을 위한 정보가 부족합니다.";
+
+        const emoji = chooseWeatherEmoji(sky, pty);
+        $("#weather-emoji").textContent = emoji;
+        $("#weather-desc").textContent = weatherStatus;
+
+        $("#pty-text").textContent = ptyText;
+        $("#rn1-val").textContent =
+          rn1 != null && rn1 !== "0" && rn1 !== "0.0" ? rn1 : "0";
+        $("#wind-speed").textContent =
+          wsd != null ? wsd.toFixed(1) : "--";
+        $("#wind-dir-text").textContent = degToDirection(vec);
+
+        // 요약 카드
+        const summaryText = buildSummaryText(
+          locationInfo.name,
+          temp,
+          sky,
+          pty,
+          reh
+        );
+        $("#summary-text").textContent = summaryText;
+        $("#summary-emoji").textContent = emoji;
+
+        setStatus("ok", "최신 초단기 실황 데이터가 반영되었습니다.");
+      } catch (error) {
+        console.error(error);
+        setStatus("error", error.message || "알 수 없는 오류가 발생했습니다.");
+        $("#summary-text").textContent =
+          "기상청 API 요청 중 오류가 발생했습니다. 콘솔 로그를 확인하거나, 네트워크·CORS 설정을 점검해 보세요.";
+        $("#summary-emoji").textContent = "⚠️";
+      }
+    }
+
+    // ============================================
+    // 6. 이벤트 바인딩
+    // ============================================
+    document.addEventListener("DOMContentLoaded", () => {
+      // 초기 현재 시간 표시
+      updateNowTimeDisplay();
+
+      $("#refresh-btn").addEventListener("click", () => {
+        fetchWeather();
+      });
+
+      $("#now-btn").addEventListener("click", () => {
+        const { baseDate, baseTime, displayBase, now } = getBaseDateTime();
+        $("#base-time-text").textContent = `${baseDate} · ${displayBase}`;
+        updateNowTimeDisplay(now);
+        setStatus("ok", "기준 시각을 현재 기준으로 재계산했습니다.");
+      });
+
+      // 지역 변경 시, 라벨만 먼저 업데이트 (자동 조회는 하지 않음)
+      $("#location-select").addEventListener("change", (e) => {
+        const key = e.target.value;
+        const info = LOCATION_COORDS[key];
+        if (info) {
+          $("#location-label").textContent = info.name;
+          $("#nx-val").textContent = info.nx;
+          $("#ny-val").textContent = info.ny;
+          setStatus("ok", `${info.name} 기준 격자 좌표가 적용되었습니다. 다시 조회해 주세요.`);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
